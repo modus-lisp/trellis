@@ -1,0 +1,41 @@
+name: gates
+on: [push, pull_request]
+
+# ONE PLATFORM ON PURPOSE — portable Common Lisp, no FFI, no platform calls.  The
+# repos that genuinely differ per platform say so in their own workflows.
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    # A hang is a failure, not a 6-hour run.
+    timeout-minutes: 15
+    # The Lisp every step and every bin/ command runs on.
+    env:
+      LISP: sbcl
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: trellis
+          submodules: recursive
+
+      # trellis is one repo in a workspace of them, and bin/test looks for siblings
+      # beside it.  The list is the TRANSITIVE set — when it goes stale the failure is
+      # "Component X not found", which reads like a broken build rather than a missing
+      # line here.
+      - name: Sibling checkouts
+        run: |
+          for repo in json-simple; do
+            git clone --depth 1 -q https://github.com/modus-lisp/$repo.git "$repo"
+          done
+
+      - name: Install SBCL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sbcl
+
+      # No Quicklisp step: neither trellis nor json-simple's main system depends on a
+      # third-party library.  If an .asd ever names one, install it here, RETRIED, the
+      # way cl-nostr's gates.yml does -- the failure otherwise is "Component X not
+      # found", one library at a time.
+
+      # The unit tests and the 1,000-case ELK corpus: about a minute locally.
+      - name: Tests
+        working-directory: trellis
+        run: bin/test

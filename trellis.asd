@@ -34,7 +34,8 @@ other algorithms, built from the published papers, reading and writing ELK JSON.
                  (:file "simple")
                  (:file "packing")
                  (:file "tree")
-                 (:file "force")))))
+                 (:file "force"))))
+  :in-order-to ((test-op (test-op "trellis/test"))))
 
 (asdf:defsystem "trellis/test"
   :description "Unit tests and the ELK corpus conformance suite."
@@ -43,4 +44,16 @@ other algorithms, built from the published papers, reading and writing ELK JSON.
   :components ((:module "test" :serial t
                 :components ((:file "package")
                              (:file "unit")
-                             (:file "corpus")))))
+                             (:file "corpus"))))
+  ;; Both return NIL on a failure, and test-op ignores what PERFORM returns, so a
+  ;; failure has to be an error here.  The corpus is run without rewriting
+  ;; test/corpus-report.md and corpus-results.jsonl: (trellis-test:run-corpus) does that.
+  :perform (test-op (o c)
+             (let ((unit (uiop:symbol-call :trellis-test :run-unit-tests))
+                   (bad (remove-if-not (lambda (r) (member (getf r :status) '(:error :timeout)))
+                                       (uiop:symbol-call :trellis-test :run-corpus
+                                                         :verbose nil :report nil))))
+               (unless unit (error "trellis: unit tests failed"))
+               (when bad
+                 (error "trellis: ~d corpus case~:p errored or timed out: ~{~a~^ ~}"
+                        (length bad) (mapcar (lambda (r) (getf r :id)) bad))))))

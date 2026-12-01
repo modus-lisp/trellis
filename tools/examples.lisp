@@ -1,6 +1,6 @@
 ;;;; tools/examples.lisp -- lay out examples/*.json, write .svg and .png.
 ;;;;
-;;;;   sbcl --script tools/examples.lisp
+;;;;   $LISP --script tools/examples.lisp
 ;;;;
 ;;;; The PNGs are rendered by stencil (SVG in pure Common Lisp, through gesso and
 ;;;; scribe), looked for beside this repository as in a modus-lisp workspace.

@@ -269,9 +269,19 @@ The full tables are in [`test/corpus-report.md`](test/corpus-report.md), and eve
 case's numbers in `test/corpus-results.jsonl`.
 
 ```sh
-./run-tests.sh          # unit tests, then the corpus (about a minute on SBCL)
-./run-tests.sh unit     # unit tests only
+bin/test                # unit tests, then the corpus (about a minute on SBCL)
 ```
+
+`bin/test` runs `(asdf:test-system "trellis")`: the unit tests, then every corpus case,
+failing if any check fails or any case errors or times out.  It is a Lisp file that runs
+on `$LISP` (default `sbcl`): `LISP=modus bin/test`.  It finds json-simple checked out
+beside this repo.  It does not rewrite the report; in an image with `trellis/test`
+loaded, `(trellis-test:run-corpus)` runs the corpus and rewrites
+`test/corpus-report.md` and `test/corpus-results.jsonl`, and
+`(trellis-test:run-unit-tests)` runs the unit tests alone.
+
+trellis has no command of its own; it is a library.  `$LISP --script tools/examples.lisp`
+regenerates `examples/`, which needs stencil beside this repo for the PNGs.
 
 ## Where trellis and ELK differ
 
@@ -293,6 +303,7 @@ src/            the library: graph model, options, JSON, micro layout, checks, S
                 engine, layered/ (one file per phase), and the other algorithms
 test/           unit tests, the corpus runner, the corpus and its latest report
 examples/       inputs and their layouts
+bin/test        the tests
 tools/          examples.lisp
 ```
 
